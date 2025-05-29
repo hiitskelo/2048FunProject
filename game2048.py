@@ -1,10 +1,7 @@
-import random
-from calendar import firstweekday
-from distutils.command.build_scripts import first_line_re
 
 SIZE = 4
 
-
+import random
 
 class Game2048:
     def __init__(self):
@@ -14,28 +11,22 @@ class Game2048:
         self.add_tile()
 
     def canmove(self, direction):
-        toMoveCells:int = 0
-        if "TOP" == direction:
-            for i in range(SIZE -1):
-                for j in range(SIZE):
-                    if self.board[j][i+1] != 0:
-                        toMoveCells+=1
-        if "DOWN" == direction:
-            for i in range(SIZE -1):
-                for j in range(SIZE):
-                    if self.board[j][i] != 0:
-                        toMoveCells+=1
-        if "LEFT" == direction:
-            for i in range(SIZE -1):
-                for j in range(SIZE):
-                    if self.board[i+1][j] != 0:
-                        toMoveCells+=1
-        if "RIGHT" == direction:
-            for i in range(SIZE -1):
-                for j in range(SIZE):
-                    if self.board[i][j] != 0:
-                        toMoveCells+=1
-        return toMoveCells > 0
+        direction = direction.lower()
+        clone = self.clone()
+        before = [row[:] for row in clone.board]
+
+        if direction == "left":
+            clone.move_left(spawn_tile=False)
+        elif direction == "right":
+            clone.move_right(spawn_tile=False)
+        elif direction == "up":
+            clone.move_up(spawn_tile=False)
+        elif direction == "down":
+            clone.move_down(spawn_tile=False)
+        else:
+            return False
+
+        return before != clone.board
 
 
 
@@ -64,39 +55,65 @@ class Game2048:
                 row[i + 1] = 0
         return self.compress(row)
 
-    def move_left(self):
+    def move_left(self, spawn_tile=True):
         moved = False
-        if self.canmove("LEFT"):
-            for i in range(SIZE):
-                original = self.board[i][:]
-                self.board[i] = self.merge(self.compress(self.board[i]))
-                if self.board[i] != original:
-                    moved = True
-            if moved:
-                self.add_tile()
-        else:
-            print("Invalid Move")
+        for i in range(SIZE):
+            original = self.board[i][:]
+            self.board[i] = self.merge(self.compress(self.board[i]))
+            if self.board[i] != original:
+                moved = True
+        if moved and spawn_tile:
+            self.add_tile()
 
-    def move_right(self):
-        if self.canmove("RIGHT"):
-            self.board = [row[::-1] for row in self.board]
-            self.move_left()
-            self.board = [row[::-1] for row in self.board]
-        else:
-            print("Invalid Move")
+    def move_right(self, spawn_tile=True):
+        self.board = [row[::-1] for row in self.board]
+        self.move_left(spawn_tile=False)  # don't spawn here
+        self.board = [row[::-1] for row in self.board]
+        if spawn_tile:
+            self.add_tile()
 
-    def move_up(self):
-        if self.canmove("TOP"):
-            self.board = list(map(list, zip(*self.board)))
-            self.move_left()
-            self.board = list(map(list, zip(*self.board)))
-        else:
-            print("Invalid Move")
+    def move_up(self, spawn_tile=True):
+        self.board = list(map(list, zip(*self.board)))
+        self.move_left(spawn_tile=False)
+        self.board = list(map(list, zip(*self.board)))
+        if spawn_tile:
+            self.add_tile()
 
-    def move_down(self):
-        if self.canmove("DOWN"):
-            self.board = list(map(list, zip(*self.board)))
-            self.move_right()
-            self.board = list(map(list, zip(*self.board)))
-        else:
-            print("Invalid Move")
+    def move_down(self, spawn_tile=True):
+        self.board = list(map(list, zip(*self.board)))
+        self.move_right(spawn_tile=False)
+        self.board = list(map(list, zip(*self.board)))
+        if spawn_tile:
+            self.add_tile()
+
+
+    def print_board(self):
+        def get_color(num):
+            colors = {
+                0: "\033[90m",   # Grey
+                2: "\033[97m",   # White
+                4: "\033[96m",   # Cyan
+                8: "\033[92m",   # Green
+                16: "\033[94m",  # Blue
+                32: "\033[95m",  # Magenta
+                64: "\033[91m",  # Red
+                128: "\033[93m", # Yellow
+                256: "\033[33m", # Dark yellow
+                512: "\033[35m", # Purple
+                1024: "\033[31m",# Bright Red
+                2048: "\033[1;32m", # Bright Green
+            }
+            return colors.get(num, "\033[0m")  # default reset
+        print("\033[0m" + "-" * 25)
+        for row in self.board:
+            print(" | ".join(
+                f"{get_color(num)}{str(num).rjust(4) if num else '   .'}\033[0m"
+                for num in row
+            ))
+        print(f"Score: {self.score}\n")
+
+    def clone(self):
+        clone = Game2048()
+        clone.board = [row[:] for row in self.board]
+        clone.score = self.score
+        return clone
