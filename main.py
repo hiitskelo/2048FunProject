@@ -1,5 +1,5 @@
 from game2048 import Game2048
-from eval import Net
+from sim import Net
 
 import time
 import math
@@ -75,7 +75,7 @@ def get_best_move(game, depth):
     for move in ["left", "right", "up", "down"]:
         if game.canmove(move):
             clone = game.clone()
-            getattr(clone, f"move_{move}")()
+            getattr(clone, f"move_{move}")(spawn_tile=False)
             score = expectiMax(clone, depth - 1, False)
             if score > best_score:
                 best_score = score
@@ -93,7 +93,7 @@ def expectiMax(game, depth, is_player_turn):
         for move in ["left", "right", "up", "down"]:
             if game.canmove(move):
                 clone = game.clone()
-                getattr(clone, f"move_{move}")()
+                getattr(clone, f"move_{move}")(spawn_tile=False)
                 score = expectiMax(clone, depth - 1, False)
                 best = max(best, score)
         return best

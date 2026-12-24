@@ -66,24 +66,27 @@ class Game2048:
             self.add_tile()
 
     def move_right(self, spawn_tile=True):
+        original = self.board
         self.board = [row[::-1] for row in self.board]
         self.move_left(spawn_tile=False)  # don't spawn here
         self.board = [row[::-1] for row in self.board]
-        if spawn_tile:
+        if spawn_tile and self.board != original:
             self.add_tile()
 
     def move_up(self, spawn_tile=True):
+        original = self.board
         self.board = list(map(list, zip(*self.board)))
         self.move_left(spawn_tile=False)
         self.board = list(map(list, zip(*self.board)))
-        if spawn_tile:
+        if spawn_tile and self.board != original:
             self.add_tile()
 
     def move_down(self, spawn_tile=True):
+        original = self.board
         self.board = list(map(list, zip(*self.board)))
         self.move_right(spawn_tile=False)
         self.board = list(map(list, zip(*self.board)))
-        if spawn_tile:
+        if spawn_tile and self.board != original:
             self.add_tile()
 
 
